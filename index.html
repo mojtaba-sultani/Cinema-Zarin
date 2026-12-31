@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070606">
+  <meta name="description" content="شبیه‌ساز تماشای فیلم در سالن سینما زرین؛ صندلی خود را انتخاب کنید، نمای فیلم از همان زاویه را ببینید و بلیت رزرو کنید.">
+  <title>سینما زرین | شبیه‌ساز تماشای فیلم</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23090808'/%3E%3Cpath d='M24 5l5.2 10.9 12 1.7-8.7 8.4 2.1 11.9L24 32.2 13.4 37.9l2.1-11.9L6.8 17.6l12-1.7z' fill='%23e2b45e'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene" tabindex="-1" aria-label="سالن سینما زرین؛ برای انتخاب صندلی روی آن کلیک کنید"></canvas>
+    <div class="canvas-shade" aria-hidden="true"></div>
+
+    <header id="topbar" class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48"><path d="M24 3.5l5.9 12.4 13.6 1.8-9.9 9.5 2.5 13.5L24 34.2 11.9 40.7l2.5-13.5-9.9-9.5 13.6-1.8z"/></svg>
+        </span>
+        <span class="brand-text">
+          <strong>سینما زرین</strong>
+          <small>سالن ۱ · پردهٔ طلایی</small>
+        </span>
+      </div>
+
+      <ol class="steps" aria-label="مراحل تجربه">
+        <li data-step="rules"><i>۱</i><span>قوانین و بهداشت</span></li>
+        <li data-step="seat"><i>۲</i><span>انتخاب صندلی</span></li>
+        <li data-step="reserve"><i>۳</i><span>مشاهده نما و رزرو</span></li>
+        <li data-step="watch"><i>۴</i><span>تماشا و خروج</span></li>
+      </ol>
+
+      <nav class="top-actions" aria-label="ابزارها">
+        <button id="rulesBtn" class="ghost-btn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.4-2.9 8.3-7 9.7C7.9 19.3 5 15.4 5 11V6z"/><path d="M9.2 12l2 2 3.7-4"/></svg>
+          <span class="btn-label">قوانین و بهداشت</span>
+        </button>
+        <button id="mapBtn" class="ghost-btn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v6H4zM4 13h16v6H4z"/><path d="M8 8v0M16 16v0"/></svg>
+          <span class="btn-label">نقشهٔ صندلی‌ها</span>
+        </button>
+      </nav>
+    </header>
+
+    <button id="backBtn" class="floating-back" type="button" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      <span>بازگشت به نمای سالن</span>
+    </button>
+
+    <div id="hallActions" class="floating-actions" hidden>
+      <button id="myTicketsBtn" class="floating-action tickets-btn" type="button" aria-label="بلیط‌های من">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8a2 2 0 002-2h12a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H6a2 2 0 00-2-2v-2a2 2 0 000-4z"/><path d="M9 6v2M9 11v2M9 16v2"/></svg>
+        <span class="floating-action-label">بلیط‌های من</span>
+        <span id="myTicketsCount" class="tickets-count" aria-hidden="true">۰</span>
+      </button>
+      <button id="earlyExitBtn" class="floating-action early-exit-btn" type="button" aria-label="خروج از سالن">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4M10 8l-4 4 4 4M6 12h9"/></svg>
+        <span class="floating-action-label">خروج از سالن</span>
+      </button>
+    </div>
+
+    <!-- راهنمای درب خروج: فقط نشان می‌دهد از کدام در می‌توان خارج شد؛ خودش دکمهٔ خروج نیست -->
+    <div id="exitGuide" class="exit-guide" role="note" hidden>
+      <span class="exit-guide-tag">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M6 13l6 6 6-6"/></svg>
+        <span class="exit-guide-text">
+          <b>درب خروج شما</b>
+          <small id="exitGuideHint">از این در خارج شوید · سمت راست سالن</small>
+        </span>
+      </span>
+    </div>
+
+    <div id="tooltip" class="seat-tooltip" role="status" hidden></div>
+
+    <section id="dockOverview" class="dock dock-overview" aria-label="راهنمای انتخاب صندلی">
+      <div class="dock-intro">
+        <span class="dock-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M7 11V7a3 3 0 016 0v4M6 11h10a2 2 0 012 2v2H4v-2a2 2 0 012-2zM5 15v4M17 15v4M4 19h16"/></svg>
+        </span>
+        <div>
+          <h2>صندلی خود را انتخاب کنید</h2>
+          <p>روی هر صندلی در سالن کلیک کنید تا نمای فیلم را از همان زاویه ببینید.</p>
+          <p class="dock-ticket-hint" id="dockTicketHint" hidden></p>
+        </div>
+      </div>
+      <div class="legend" aria-label="راهنمای رنگ صندلی‌ها">
+        <span class="legend-item"><i class="dot dot-free"></i>آزاد</span>
+        <span class="legend-item"><i class="dot dot-selected"></i>انتخاب‌شده</span>
+        <span class="legend-item"><i class="dot dot-reserved"></i>رزرو‌شده</span>
+        <span class="legend-count" id="freeCount">۷۲ صندلی آزاد</span>
+      </div>
+    </section>
+
+    <section id="dockPov" class="dock dock-pov" aria-label="اطلاعات صندلی انتخاب‌شده" hidden>
+      <div class="film-row">
+        <button id="playPauseBtn" class="film-play" type="button" aria-label="توقف فیلم">
+          <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+          <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>
+        </button>
+        <div class="film-meta">
+          <b>فیلم تستی: سفر به ستارهٔ زرین</b>
+          <small id="filmScene">در حال پخش</small>
+        </div>
+        <div class="timeline" id="timeline" role="progressbar" aria-label="پیشرفت فیلم" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0">
+          <div class="timeline-fill" id="filmProgress"></div>
+        </div>
+        <span class="film-time" id="filmTime">۰۰:۰۰ / ۰۰:۳۰</span>
+      </div>
+
+      <div class="pov-grid">
+        <div class="pov-seat">
+          <span class="seat-medallion" id="povSeatNumber">۲۸</span>
+          <div>
+            <h2 id="povSeatTitle">صندلی شماره ۲۸</h2>
+            <p id="povSeatMeta">ردیف ۳ · جایگاه ۴ · نمای روبه‌رو</p>
+            <p class="pov-audience" id="povAudienceNote">۲۴ تماشاگر در ردیف‌های جلوتر نشسته‌اند.</p>
+          </div>
+        </div>
+        <div class="pov-price">
+          <small>هزینهٔ بلیت</small>
+          <strong id="povPrice">۱۵۰٬۰۰۰ <em>تومان</em></strong>
+        </div>
+        <button id="reserveBtn" class="btn btn-gold reserve-btn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8a2 2 0 002-2h12a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H6a2 2 0 00-2-2v-2a2 2 0 000-4z"/><path d="M9 6v2M9 11v2M9 16v2"/></svg>
+          <span id="reserveBtnText">رزرو این صندلی</span>
+        </button>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- نوتیفیکیشن خرید بلیط؛ چند ثانیه پس از نمایش خودش محو می‌شود -->
+    <div id="purchaseNotice" class="purchase-notice" role="status" aria-live="polite" hidden>
+      <span class="purchase-notice-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>
+      </span>
+      <div class="purchase-notice-body">
+        <b id="purchaseNoticeTitle">صندلی شمارهٔ ۳۱ با موفقیت رزرو شد</b>
+        <span id="purchaseNoticeText"></span>
+      </div>
+      <span class="purchase-notice-bar" aria-hidden="true"></span>
+    </div>
+
+    <div id="screenFade" class="screen-fade" aria-hidden="true"></div>
+    <section id="exitScreen" class="exit-screen" hidden aria-label="پایان تجربه">
+      <span class="exit-star" aria-hidden="true">
+        <svg viewBox="0 0 48 48"><path d="M24 3.5l5.9 12.4 13.6 1.8-9.9 9.5 2.5 13.5L24 34.2 11.9 40.7l2.5-13.5-9.9-9.5 13.6-1.8z"/></svg>
+      </span>
+      <p class="kicker">سینما زرین · سالن ۱</p>
+      <h1>از تماشای شما سپاسگزاریم</h1>
+      <p class="exit-lead">از درب خروج خارج شدید. به امید دیدار دوباره در پردهٔ طلایی.</p>
+      <p class="exit-summary" id="exitSummary">همهٔ اطلاعات رزرو و بلیط‌های شما پاک شد؛ برای تجربهٔ دوباره از ابتدا شروع کنید.</p>
+      <button id="reenterBtn" class="btn btn-gold" type="button">شروع دوباره</button>
+    </section>
+
+    <!-- قوانین و بهداشت -->
+    <div id="rulesOverlay" class="overlay" hidden>
+      <div class="modal rules-modal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+        <button id="rulesClose" class="modal-x" type="button" aria-label="بستن" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <p class="modal-kicker">مرحلهٔ ۱ از ۴ · پیش از ورود به سالن</p>
+        <h1 id="rulesTitle">قوانین سالن و نکات بهداشتی</h1>
+        <p class="modal-lead">برای اینکه همهٔ تماشاگران تجربه‌ای آرام، امن و دلپذیر داشته باشند، لطفاً موارد زیر را با دقت مطالعه کنید.</p>
+
+        <div class="rules-grid">
+          <section class="rule-panel">
+            <h2><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.4-2.9 8.3-7 9.7C7.9 19.3 5 15.4 5 11V6z"/><path d="M9.2 12l2 2 3.7-4"/></svg></span>قوانین تماشا</h2>
+            <ul>
+              <li>در طول فیلم سکوت را رعایت کنید؛ صحبت کردن و صدای بلند، تمرکز دیگران را از بین می‌برد.</li>
+              <li>تلفن همراه را روی حالت بی‌صدا قرار دهید و از عکاسی یا فیلم‌برداری در سالن خودداری کنید.</li>
+              <li>زباله‌های خود را در سطل‌های تعبیه‌شده بیندازید و به صندلی‌ها و تجهیزات سالن آسیب نرسانید.</li>
+              <li>در طول فیلم از جابه‌جایی بی‌مورد و ایستادن در مسیر دید دیگران خودداری کنید.</li>
+              <li>پس از پایان فیلم، آرام و با رعایت نوبت به سمت درب خروج بروید.</li>
+            </ul>
+          </section>
+
+          <section class="rule-panel rule-hygiene">
+            <h2><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3c3 4.2 6 7.5 6 11a6 6 0 01-12 0c0-3.5 3-6.8 6-11z"/><path d="M9.5 14.2a2.6 2.6 0 002.5 2.6"/></svg></span>بهداشت و سلامت</h2>
+            <ul>
+              <li>پیش از ورود و پس از خروج، دست‌های خود را با آب و صابون بشویید یا با محلول ضدعفونی‌کننده تمیز کنید.</li>
+              <li>در صورت داشتن علائم بیماری تنفسی (تب، سرفه یا عطسه)، از ماسک استفاده کنید یا ترجیحاً در خانه بمانید.</li>
+              <li>هنگام عطسه یا سرفه، دهان و بینی خود را با دستمال کاغذی بپوشانید و سپس دست‌ها را تمیز کنید.</li>
+              <li>از تماس دست‌های آلوده با چشم‌ها، بینی و دهان خودداری کنید و وسایل شخصی خود را همراه داشته باشید.</li>
+            </ul>
+            <p class="rule-note">سلامت شما و دیگران، زیبایی یک تماشای دسته‌جمعی است.</p>
+          </section>
+        </div>
+
+        <label class="rules-check">
+          <input type="checkbox" id="rulesCheck">
+          <span class="check-ui" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span>
+          <span>قوانین سالن و نکات بهداشتی را خواندم و رعایت می‌کنم.</span>
+        </label>
+
+        <div class="modal-actions">
+          <button id="enterBtn" class="btn btn-gold btn-wide" type="button" disabled>
+            <span id="enterBtnText">ورود به سالن سینما</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h4a1 1 0 011 1v12a1 1 0 01-1 1h-4M10 8l-4 4 4 4M6 12h9"/></svg>
+          </button>
+        </div>
+        <p class="modal-foot">گام بعدی: انتخاب صندلی از روی نقشهٔ سالن</p>
+      </div>
+    </div>
+
+    <!-- نقشه صندلی‌ها -->
+    <div id="mapOverlay" class="overlay" hidden>
+      <div class="modal map-modal" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
+        <button class="modal-x" type="button" data-close="map" aria-label="بستن نقشه">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <p class="modal-kicker">نقشهٔ صندلی‌ها · سالن ۱</p>
+        <h2 id="mapTitle">صندلی مناسب خود را پیدا کنید</h2>
+        <p class="modal-lead">شماره‌ها از سمت راست به چپ مرتب شده‌اند. روی هر صندلی آزاد کلیک کنید تا مستقیم به نمای آن صندلی بروید.</p>
+        <div class="map-screen"><span>پردهٔ سینما</span></div>
+        <div id="seatMapRows" class="seat-map"></div>
+        <div class="legend legend-map" aria-label="راهنمای رنگ‌ها">
+          <span class="legend-item"><i class="dot dot-free"></i>آزاد</span>
+          <span class="legend-item"><i class="dot dot-selected"></i>انتخاب‌شده</span>
+          <span class="legend-item"><i class="dot dot-reserved"></i>رزرو‌شده (غیرفعال)</span>
+        </div>
+        <p class="modal-foot">راهنما: ردیف ۱ به پرده نزدیک‌تر و ردیف ۶ در آخرین ردیف سالن است. درب خروج سالن در سمت راست پرده قرار دارد و همهٔ صندلی‌ها به همان درب راهنمایی می‌شوند.</p>
+      </div>
+    </div>
+
+    <!-- بلیط‌های من -->
+    <div id="myTicketsOverlay" class="overlay" hidden>
+      <div class="modal mytickets-modal" role="dialog" aria-modal="true" aria-labelledby="myTicketsTitle">
+        <button id="myTicketsClose" class="modal-x" type="button" aria-label="بستن بلیط‌های من">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <p class="modal-kicker">کیف بلیط · سینما زرین</p>
+        <h2 id="myTicketsTitle">بلیط‌های من <span class="mytickets-total" id="myTicketsTotal">۰ بلیط</span></h2>
+        <p class="modal-lead">همهٔ بلیط‌هایی که با این مرورگر خریداری کرده‌اید، یک‌به‌یک و ستون‌وار در زیر آمده‌اند؛ برای بستن این پنجره روی ضربدر بزنید.</p>
+        <div id="myTicketsList" class="mytickets-list"></div>
+        <p class="modal-foot">بلیط‌ها و وضعیت پرداخت آنلاین (شبیه‌سازی) تا وقتی در سالن هستید در همین مرورگر ذخیره می‌شوند و با خروج از درب خروج پاک می‌شوند.</p>
+      </div>
+    </div>
+
+    <!-- بلیت رزرو شده -->
+    <div id="ticketOverlay" class="overlay" hidden>
+      <div class="modal ticket-modal" role="alertdialog" aria-modal="true" aria-labelledby="ticketTitle">
+        <span class="ticket-check" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>
+        </span>
+        <p class="modal-kicker">رزرو با موفقیت انجام شد</p>
+        <h2 id="ticketTitle">بلیت شما صادر شد!</h2>
+        <p class="ticket-lead" id="ticketMessage">صندلی شما رزرو شد و از این پس برای دیگران غیرفعال است.</p>
+
+        <div class="ticket-stub">
+          <div class="ticket-head">
+            <span class="ticket-brand"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3.5l5.9 12.4 13.6 1.8-9.9 9.5 2.5 13.5L24 34.2 11.9 40.7l2.5-13.5-9.9-9.5 13.6-1.8z"/></svg>سینما زرین</span>
+            <span class="ticket-hall">سالن ۱ · پردهٔ طلایی</span>
+          </div>
+          <div class="ticket-seat">
+            <span>صندلی شماره</span>
+            <strong id="ticketSeatNo">۲۸</strong>
+            <em id="ticketSeatMeta">ردیف ۳ · جایگاه ۴</em>
+          </div>
+          <div class="ticket-rows">
+            <div><span>فیلم</span><b>سفر به ستارهٔ زرین</b></div>
+            <div><span>هزینهٔ بلیت</span><b id="ticketPrice">۱۵۰٬۰۰۰ تومان</b></div>
+            <div><span>وضعیت پرداخت</span><b class="ticket-ok" id="ticketPayStatus">پرداخت‌شده</b></div>
+            <div><span>درب خروج</span><b id="ticketExitDoor">درب خروج — سمت راست سالن</b></div>
+          </div>
+          <div class="ticket-cut" aria-hidden="true"></div>
+          <p class="ticket-note">لطفاً هنگام ورود، شمارهٔ صندلی خود را به یاد داشته باشید. از تماشای فیلم لذت ببرید!</p>
+        </div>
+
+        <div class="ticket-exit-guide" id="ticketExitGuide">
+          <span class="ticket-exit-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M14 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4M10 8l-4 4 4 4M6 12h9"/></svg>
+          </span>
+          <p>
+            <b>راهنمای خروج پس از فیلم</b>
+            <span id="ticketExitGuideText">پس از پایان فیلم از درب خروج (سمت راست سالن) خارج شوید؛ چراغ سبز بالای همین درب روشن می‌شود.</span>
+          </p>
+        </div>
+
+        <button id="ticketCloseBtn" class="btn btn-gold btn-wide" type="button">باشه، متوجه شدم</button>
+      </div>
+    </div>
+
+    <!-- تأیید رزرو -->
+    <div id="confirmOverlay" class="overlay" hidden>
+      <div class="modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmLead">
+        <span class="confirm-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 8a2 2 0 002-2h12a2 2 0 002 2v2a2 2 0 000 4v2a2 2 0 00-2 2H6a2 2 0 00-2-2v-2a2 2 0 000-4z"/><path d="M12 8.4v3.2M12 14.8v.2"/></svg>
+        </span>
+        <p class="modal-kicker">تأیید نهایی رزرو</p>
+        <h2 id="confirmTitle">آیا از رزرو صندلی شمارهٔ <span id="confirmSeatNo">۳۱</span> مطمئن هستید؟</h2>
+        <p class="confirm-lead" id="confirmLead">با تأیید شما، این صندلی به نامتان رزرو می‌شود، بلیت با هزینهٔ زیر صادر می‌گردد و صندلی برای دیگران غیرفعال خواهد شد.</p>
+        <div class="confirm-summary">
+          <div><span>صندلی</span><b id="confirmSeatMeta">ردیف ۳ · جایگاه ۷ از راست</b></div>
+          <div><span>هزینهٔ بلیت</span><b id="confirmPrice">۱۵۰٬۰۰۰ تومان</b></div>
+        </div>
+        <div class="confirm-actions">
+          <button id="confirmReserveBtn" class="btn btn-gold" type="button">بله، رزرو کن</button>
+          <button id="confirmCancelBtn" class="btn btn-ghost-light" type="button">انصراف</button>
+        </div>
+        <p class="modal-foot">تا وقتی «بله، رزرو کن» را نزنید، صندلی آزاد می‌ماند و رزروی ثبت نمی‌شود.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="js/kit.js"></script>
+  <script src="js/film.js"></script>
+  <script src="js/cinema.js"></script>
+  <script src="js/cinema-hall.js"></script>
+  <script src="js/cinema-seats.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
